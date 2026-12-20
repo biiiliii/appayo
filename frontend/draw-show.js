@@ -83,7 +83,15 @@ export function playDrawShow({ tables, players, game, games, title: customTitle,
   const deck = el('div', 'draw-deck');
   const tableNodes = tables.map((players, index) => el('section', 'draw-table',
     el('h3', 'draw-table-name', `Taula ${index + 1}`),
-    el('div', 'draw-seats', ...players.map(() => el('div', 'draw-seat')))));
+    el('div', 'draw-seats', ...players.map((_, seat) => {
+      const slot = el('div', 'draw-seat');
+      const rows = Math.ceil(players.length / 2);
+      // El primer seient és a dalt a l'esquerra; després es recorre la taula en sentit horari.
+      const rightSide = seat > 0 && seat <= Math.floor(players.length / 2);
+      slot.style.gridColumn = rightSide ? '2' : '1';
+      slot.style.gridRow = String(seat === 0 ? 1 : rightSide ? seat : rows - (seat - Math.floor(players.length / 2) - 1));
+      return slot;
+    }))));
   const grid = el('div', 'draw-grid', ...tableNodes);
   const floor = el('div', 'draw-floor', grid, el('div', 'draw-deck-zone', deck));
   const scene = el('div', 'draw-scene', floor);
@@ -94,11 +102,11 @@ export function playDrawShow({ tables, players, game, games, title: customTitle,
   dialog.setAttribute('aria-labelledby', 'draw-title');
 
   // Les cartes: la primera que es reparteix és la de dalt de tot de la pila.
-  const cards = order.map(({ player }, index) => {
+  const cards = order.map(({ player, seat }, index) => {
     const name = players[player] ?? '';
     const card = el('div', 'draw-card',
       el('div', 'draw-card-back', el('span', 'pcard', '7')),
-      el('div', `draw-card-face${name.length > 15 ? ' is-long' : ''}`, el('span', 'draw-card-name', name)));
+      el('div', `draw-card-face${name.length > 15 ? ' is-long' : ''}`, el('span', 'draw-card-name', `${seat + 1}. ${name}`)));
     card.setAttribute('aria-hidden', 'true');
     card.dataset.z = String((order.length - index) * 0.9);
     card.dataset.tilt = String(jitter(4));
@@ -108,7 +116,7 @@ export function playDrawShow({ tables, players, game, games, title: customTitle,
   });
   // Llista llegible per als lectors de pantalla: la carta animada no ho és.
   const spoken = el('ol', 'sr-only', ...tables.map((seats, index) =>
-    el('li', '', `Taula ${index + 1}: ${seats.map(player => players[player]).join(', ')}`)));
+    el('li', '', `Taula ${index + 1}: ${seats.map((player, seat) => `${seat + 1}. ${players[player]}`).join(', ')}`)));
   dialog.append(spoken);
 
   function fit() {

@@ -1026,7 +1026,7 @@ function status(data, admin) {
       showGame ? null : h('span', { class: 'tour-card-status' }, current.finished ? '✓ Acabada'
         : current.active ? `Ronda ${Math.min(current.rounds + 1, data.rounds)}/${data.rounds}` : 'En espera')),
     h('hr', { class: 'tour-card-divider' }),
-    h('ul', { class: 'tour-card-players' }, seats.map(index => h('li', {}, data.players[index]))));
+    h('ul', { class: 'tour-card-players' }, seats.map((index, seat) => h('li', {}, `${seat + 1}. ${data.players[index]}`))));
   };
   const tableContent = h('div', { class: 'tour-playing-main' },
     visibleTables.length ? h('div', { class: 'tour-table-groups' },
