@@ -110,6 +110,7 @@ function snapshot(row, tableRows, { includeSecrets = false, includeScores = fals
     playersPerTable: t.playersPerTable ?? 5,
     simultaneousTables: t.simultaneousTables ?? Math.max(...t.schedule.map(game => game.length)),
     weightUnevenTables: t.weightUnevenTables !== false,
+    moreAwardInfo: t.moreAwardInfo !== false,
     currentWave,
     phase: visibleRevealStep > 0 ? 'results_shown' : t.phase,
     revealed: visibleRevealStep > 0, revealStep: visibleRevealStep, tables,
@@ -118,7 +119,7 @@ function snapshot(row, tableRows, { includeSecrets = false, includeScores = fals
   if (includeSecrets) view.links = t.links;
   if (includeScores) {
     const ranking = tournamentStandings({ ...t, results });
-    const prizes = presentationAwards(ranking);
+    const prizes = presentationAwards(ranking, t.moreAwardInfo !== false);
     if (revealStep >= 2 && revealStep <= 8) view.award = prizes[revealStep - 2];
     if (revealStep >= 9) {
       view.results = results;
@@ -131,14 +132,14 @@ function snapshot(row, tableRows, { includeSecrets = false, includeScores = fals
 
 async function create(conn, request) {
   const body = await readBody(request);
-  const { name, players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable, password } = body ?? {};
+  const { name, players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable, moreAwardInfo, password } = body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 60) return error('El nom del torneig no és vàlid.');
   if (typeof password !== 'string' || !password.length) return error('Cal indicar una contrasenya.');
   if (password.length < 4) return error('La contrasenya ha de tenir almenys 4 caràcters.');
   if (password.length > 200) return error('La contrasenya és massa llarga.');
   const initialOnly = players === undefined && games === undefined && rounds === undefined
-    && simultaneousTables === undefined && weightUnevenTables === undefined && playersPerTable === undefined;
-  const config = initialOnly ? null : validConfiguration({ players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable });
+    && simultaneousTables === undefined && weightUnevenTables === undefined && playersPerTable === undefined && moreAwardInfo === undefined;
+  const config = initialOnly ? null : validConfiguration({ players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable, moreAwardInfo });
   if (config?.error) return error(config.error);
   const createdAt = Date.now();
   const passwordHash = await hashPassword(password);
@@ -148,7 +149,7 @@ async function create(conn, request) {
       [code, draft.name, passwordHash, JSON.stringify(draft), createdAt]);
     return rows.length > 0;
   });
-  if (config) await configure(conn, id, { players: config.players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable });
+  if (config) await configure(conn, id, { players: config.players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable, moreAwardInfo });
   return reply({ id, token: await issueSession(conn, id) }, 201);
 }
 
@@ -162,7 +163,7 @@ const playerProblems = {
 const between = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 
 /** `{ players }` amb els noms nets, o `{ error }` amb un missatge que l'organitzador pugui arreglar. */
-function validConfiguration({ players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable }) {
+function validConfiguration({ players, games, rounds, simultaneousTables, weightUnevenTables, playersPerTable, moreAwardInfo }) {
   if (!Array.isArray(players) || !players.every(p => typeof p === 'string')) return { error: 'La llista de jugadors no és vàlida.' };
   const clean = players.map(p => p.trim());
   if (clean.some(p => !p)) return { error: 'Hi ha algun jugador sense nom.' };
@@ -177,6 +178,8 @@ function validConfiguration({ players, games, rounds, simultaneousTables, weight
     return { error: `Les taules simultànies han de ser entre 1 i ${MAX_TOURNAMENT_PLAYERS}.` };
   if (weightUnevenTables !== undefined && typeof weightUnevenTables !== 'boolean')
     return { error: 'L’opció de ponderar les taules irregulars no és vàlida.' };
+  if (moreAwardInfo !== undefined && typeof moreAwardInfo !== 'boolean')
+    return { error: 'L’opció de més informació als premis no és vàlida.' };
   return { players: clean };
 }
 
@@ -198,6 +201,7 @@ async function configure(conn, id, body) {
       name: draft.name, players: clean, games: body.games, rounds: body.rounds, schedule,
       simultaneousTables: body.simultaneousTables ?? tableSizes(clean.length, desiredPlayers).length,
       weightUnevenTables: body.weightUnevenTables ?? true,
+      moreAwardInfo: body.moreAwardInfo ?? true,
       playersPerTable: desiredPlayers,
     });
     t.id = id;

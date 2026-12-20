@@ -534,6 +534,7 @@ function configureForm() {
         simultaneousTables: String(values.get('simultaneousTables')),
         simultaneousEdited,
         weightUnevenTables: values.has('weightUnevenTables'),
+        moreAwardInfo: values.has('moreAwardInfo'),
       }));
     } catch { /* El formulari continua disponible fins que es pugui enviar. */ }
   }, onsubmit: event => {
@@ -551,6 +552,7 @@ function configureForm() {
             playersPerTable: Number(values.get('playersPerTable')),
             simultaneousTables: Number(values.get('simultaneousTables')),
             weightUnevenTables: values.has('weightUnevenTables'),
+            moreAwardInfo: values.has('moreAwardInfo'),
           }) });
           sessionStorage.removeItem(draftKey(id));
           location.assign(tournamentPaths.admin(id));
@@ -575,6 +577,16 @@ function configureForm() {
       h('label', { class: 'tour-weight-switch' },
         h('input', { type: 'checkbox', name: 'weightUnevenTables', 'aria-label': 'Ponderar taules irregulars',
           checked: draft?.weightUnevenTables !== false }),
+        h('span', { class: 'tour-weight-track', 'aria-hidden': 'true' }))),
+    h('div', { class: 'tour-weight-setting' },
+      h('span', {}, 'Més informació als premis'),
+      h('span', { class: 'tour-help' },
+        h('button', { class: 'tour-help-trigger', type: 'button', 'aria-label': 'Què vol dir més informació als premis?', 'aria-describedby': 'tour-awards-help' }, '?'),
+        h('span', { class: 'tour-help-text', id: 'tour-awards-help', role: 'tooltip' },
+          'Mostra comparatives amb altres posicions i jugadors durant la presentació dels premis. Desactiva-ho per mostrar només la puntuació o estadística de cada premi abans de revelar el nom.')),
+      h('label', { class: 'tour-weight-switch' },
+        h('input', { type: 'checkbox', name: 'moreAwardInfo', 'aria-label': 'Més informació als premis',
+          checked: draft?.moreAwardInfo !== false }),
         h('span', { class: 'tour-weight-track', 'aria-hidden': 'true' }))),
   ),
   h('hr', { class: 'tour-config-divider' }),

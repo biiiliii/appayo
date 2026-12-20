@@ -107,11 +107,12 @@ test('amb cinc jugadors i taules de tres, no es fa cap taula de dos', async () =
 test('les taules només poden enviar rondes durant el seu torn', async () => {
   const { id, token } = (await call('/tournaments', 'POST', { name: 'Torns', password: '1234' })).data;
   const config = { players: Array.from({ length: 10 }, (_, i) => `Jugador ${i + 1}`), games: 2, rounds: 1,
-    simultaneousTables: 1, weightUnevenTables: false };
+    simultaneousTables: 1, weightUnevenTables: false, moreAwardInfo: false };
   assert.equal((await call(`/tournaments/${id}/configure`, 'PUT', config, token)).status, 200);
   const admin = (await call(`/tournaments/${id}`, 'GET', undefined, token)).data;
   assert.equal(admin.simultaneousTables, 1);
   assert.equal(admin.weightUnevenTables, false);
+  assert.equal(admin.moreAwardInfo, false);
   assert.deepEqual(admin.currentWave, { game: 0, wave: 0 });
   assert.deepEqual(admin.tables.map(t => [t.game, t.table, t.wave, t.active]),
     [[0, 0, 0, true], [0, 1, 1, false], [1, 0, 0, false], [1, 1, 1, false]]);

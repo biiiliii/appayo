@@ -196,7 +196,7 @@ export function repeatedNames(players) {
 }
 
 export function createTournament({ name, players, games, rounds, schedule, simultaneousTables, weightUnevenTables = true,
-  playersPerTable = REF_SIZE }) {
+  playersPerTable = REF_SIZE, moreAwardInfo = true }) {
   const id = Array.from({ length: 8 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 36)]).join('');
   return {
     id,
@@ -209,6 +209,7 @@ export function createTournament({ name, players, games, rounds, schedule, simul
     playersPerTable,
     simultaneousTables: simultaneousTables ?? Math.max(...schedule.map(game => game.length)),
     weightUnevenTables,
+    moreAwardInfo,
     results: {},
   };
 }
@@ -426,7 +427,7 @@ export function awards(rows) {
 }
 
 /** Set premis de la presentació, sempre en el mateix ordre i amb tots els empats. */
-export function presentationAwards(rows) {
+export function presentationAwards(rows, moreAwardInfo = true) {
   const played = rows.filter(row => row.played > 0);
   if (!played.length) return [];
   const ordinal = rank => ({ 1: 'primer', 2: 'segon', 3: 'tercer', 4: 'quart' })[rank] ?? `${rank}è`;
@@ -456,11 +457,11 @@ export function presentationAwards(rows) {
     };
     return { key: `place-${rank}`, title, description: descriptions[rank],
       names: winners.map(row => row.name), value, difference,
-      statistic: `${fmtPoints(value)} punts${difference === null ? '' : ` · ${fmtPoints(difference)} menys que ${reference(nextRows)}`}` };
+      statistic: `${fmtPoints(value)} punts${!moreAwardInfo || difference === null ? '' : ` · ${fmtPoints(difference)} menys que ${reference(nextRows)}`}` };
   };
   return [
     maximum('spoon', 'Premi Escombra', 'Per haver demostrat una generositat sense límits sacrificant el seu propi marcador pel bé de les companyes i els companys de taula. Acumular la major puntuació global del torneig requereix una resistència psicològica a prova de bombes i un somriure incombustible. Gràcies per netejar la taula de punts i fer feliç la resta!', row => row.total,
-      (value, difference, nextRows) => `${fmtPoints(value)} punts${difference === null ? '' : ` · ${fmtPoints(difference)} més que ${reference(nextRows)}`}`),
+      (value, difference, nextRows) => `${fmtPoints(value)} punts${!moreAwardInfo || difference === null ? '' : ` · ${fmtPoints(difference)} més que ${reference(nextRows)}`}`),
     maximum('papayoo', 'L’imant de Papayoos', 'Per posseir un camp gravitatori propi que, al llarg del torneig, ha atret de manera sistemàtica, viciosa i absolutament inevitable tots els maleïts set de color que ha marcat el dau de vuit cares. No sabem si és una maledicció còsmica o amor absolut pel perill, però s’ha endut la col·lecció de Papayoos més gran que recordarem mai!', row => row.papayoos,
       value => `${value} ${value === 1 ? 'Papayoo' : 'Papayoos'}`, 'Ningú s’ha endut cap Papayoo'),
     maximum('record', 'Premi a la gran cremada', 'Per haver protagonitzat l’explosió de punts més catastròfica, apocalíptica i, per què negar-ho, increïblement divertida de veure en una sola ronda. Emportar-se tants punts de cop trenca tots els esquemes matemàtics i mereix aquest reconeixement heroic: caure amb estil i fer història al club!', row => row.worst,

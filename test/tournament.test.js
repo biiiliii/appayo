@@ -390,6 +390,9 @@ test('les diferències del podi indiquen la posició i el nom del rival', () => 
   assert.equal(prizes[4].statistic, '80 punts · 20 menys que el quart lloc (Jugador 1)');
   assert.equal(prizes[5].statistic, '50 punts · 30 menys que el tercer lloc (Jugador 2)');
   assert.equal(prizes[6].statistic, '20 punts · 30 menys que el segon lloc (Jugador 3)');
+  const concise = presentationAwards(tournamentStandings(t), false);
+  assert.deepEqual([0, 4, 5, 6].map(i => concise[i].statistic), ['100 punts', '80 punts', '50 punts', '20 punts']);
+  assert.deepEqual(concise.map(prize => prize.names), prizes.map(prize => prize.names));
 });
 
 test('no awards before any table has sent its result, and nobody has a place yet', () => {
